@@ -58,6 +58,7 @@ const SEAS = [
 // ---------- stories: each happened, or was first reported, on Friday 27 November 2026 ----------
 const BEAT = {
   pol: { name: 'POLITICS', c: '#1f4e8c' },
+  war: { name: 'CONFLICT', c: '#a3201c' },
   eco: { name: 'ECONOMY', c: '#1d6b45' },
   soc: { name: 'SOCIETY', c: '#b0480e' },
   law: { name: 'JUSTICE', c: '#6b3fa0' },
@@ -67,21 +68,21 @@ const S = [
   { n: 1, beat: 'pol', place: 'NEW ZEALAND', lon: 174.8, lat: -41.3, lx: -26, ly: -22, icon: 'ballot', lead: true,
     head: 'Final count leaves New Zealand with a hung parliament',
     fact: "Official results, with ~400,000 special votes counted: PM Luxon's National–ACT–NZ First coalition falls to 65 seats, one short of a majority. National drops to 40 seats, Labour holds 36." },
-  { n: 2, beat: 'soc', place: 'BANGLADESH', lon: 90.4, lat: 23.8, lx: 6, ly: 28, icon: 'shutter',
-    head: 'Bangladesh shutdown begins',
-    fact: "Ex-PM Hasina's banned Awami League calls nationwide strike for 27–28 Nov." },
+  { n: 2, beat: 'war', place: 'UKRAINE', lon: 31.9, lat: 51.0, lx: -24, ly: -18, icon: 'drone',
+    head: 'Russian drones pound Ukraine',
+    fact: '155 drones launched overnight, 110 downed; strike on a plant in Nizhyn kills 3.' },
   { n: 3, beat: 'eco', place: 'GULF · MARKETS', lon: 56.3, lat: 26.5, lx: -6, ly: 28, icon: 'barrel',
     head: 'Oil holds near one-month high',
     fact: 'Brent about $96 on Friday amid Gulf supply fears; OPEC+ meets on Sunday.' },
-  { n: 4, beat: 'eco', place: 'USA', lon: -74.0, lat: 40.7, lx: 26, ly: -14, icon: 'bag',
+  { n: 4, beat: 'soc', place: 'BANGLADESH', lon: 90.4, lat: 23.8, lx: 6, ly: 28, icon: 'shutter',
+    head: 'Bangladesh shutdown begins',
+    fact: "Ex-PM Hasina's banned Awami League calls nationwide strike for 27–28 Nov." },
+  { n: 5, beat: 'eco', place: 'USA', lon: -74.0, lat: 40.7, lx: 26, ly: -14, icon: 'bag',
     head: 'Black Friday: Wall St half-day',
     fact: 'US stocks close at 1 p.m. ET; Adobe forecasts $12.9bn online sales, up 9.2%.' },
-  { n: 5, beat: 'soc', place: 'SOUTH KOREA', lon: 127.0, lat: 37.5, lx: 24, ly: -14, icon: 'tray',
-    head: 'S. Korea school staff strike',
-    fact: 'Meal and after-school care workers walk out; some schools serve bread and milk.' },
-  { n: 6, beat: 'pol', place: 'INDIA', lon: 77.2, lat: 28.6, lx: -24, ly: -18, icon: 'pillars',
-    head: 'India calls special sitting',
-    fact: 'Both Houses of Parliament to sit 30 Nov – 3 Dec at the government’s request.' },
+  { n: 6, beat: 'eco', place: 'JAPAN', lon: 139.7, lat: 35.7, lx: 24, ly: -14, icon: 'chart',
+    head: 'Tokyo inflation hits 2.9%',
+    fact: 'Core CPI at a 16-month high, up from 2.6%, as energy subsidies lapse.' },
   { n: 7, beat: 'law', place: 'AUSTRALIA', lon: 145.0, lat: -37.8, lx: -28, ly: 4, icon: 'gavel',
     head: 'Erin Patterson goes to High Court',
     fact: 'Mushroom-lunch murderer to appeal her life-without-parole sentence.' },
@@ -89,6 +90,8 @@ const S = [
 
 // ---------- icons (64x64 viewBox, stroke = currentColor) ----------
 const ICON = {
+  drone: `<path d="M32 8 L56 46 L32 38 L8 46z"/><path d="M32 8 V38"/><path d="M24 54 h16"/>`,
+  chart: `<path d="M8 8 V56 H56"/><path d="M14 46 l12 -12 l10 6 l16 -20"/><path d="M42 20 h10 v10"/>`,
   ballot: `<rect x="10" y="30" width="44" height="26" rx="3"/><path d="M22 30 V12 h20 v18"/><path d="M27 20 l4 4 l8 -9"/><path d="M18 43 h28"/>`,
   talk: `<path d="M6 12 h30 v18 h-16 l-8 7 v-7 h-6z"/><path d="M28 34 v6 h16 l8 7 v-7 h6 v-18 h-14"/><path d="M13 21 h16"/>`,
   missile: `<path d="M12 32 h30 l10 0 l-6 -5 h-34z"/><path d="M14 27 l-4 -6 M14 37 l-4 6"/><circle cx="32" cy="32" r="26"/><path d="M14 14 L50 50"/>`,
@@ -170,7 +173,7 @@ body{width:1024px;height:1024px;background:#f7f3ea;color:#16181c;font-family:'In
 <div class="map">${map}</div>
 <div class="grid">${cards}</div>
 <div class="foot"><div class="leg">${Object.values(BEAT).map((b) => `<em style="color:${b.c}">■ ${b.name}</em>`).join('')}</div>
-<div>Sources: RNZ · ABC · BBC · Reuters · SBS · NYSE · Adobe · Brisbane Times</div></div>
+<div>Sources: RNZ · ABC · Ukrinform · Kyiv Post · Reuters · NYSE · Adobe · Brisbane Times</div></div>
 </body></html>`;
 
 writeFileSync(new URL('./page.html', import.meta.url), html);
