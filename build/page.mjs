@@ -4,7 +4,7 @@
 import { writeFileSync } from 'node:fs';
 
 // ---------- small locator map (equirectangular, cropped) ----------
-const MAP_W = 312, MAP_H = 102;
+const MAP_W = 247, MAP_H = 128;
 const LON0 = -128, LON1 = 182, LAT0 = 66, LAT1 = -48;
 const px = (lon) => ((lon - LON0) / (LON1 - LON0)) * MAP_W;
 const py = (lat) => ((LAT0 - lat) / (LAT0 - LAT1)) * MAP_H;
@@ -123,7 +123,7 @@ const BRIEFS = [
   { n: 23, s: 'pol', place: 'IRAQ', lon: 44.4, lat: 33.3, t: 15.6, text: 'Trump backs PM’s oil-smuggling crackdown' },
   { n: 24, s: 'pol', place: 'ISRAEL', lon: 35.2, lat: 31.8, t: 19.5, text: 'Eisenkot says Likud is stalling coalition talks' },
   { n: 25, s: 'pol', place: 'MEXICO', lon: -99.1, lat: 19.4, t: 18.4, text: 'Formal complaint to US over DEA tip lines' },
-  { n: 26, s: 'pol', place: 'BURUNDI', lon: 29.4, lat: -3.4, t: 15.25, text: 'Main opposition leader barred from 2027 vote' },
+  { n: 26, s: 'pol', place: 'BURUNDI', lon: 29.4, lat: -3.4, t: 15.25, text: 'Opposition chief Rwasa barred from 2027 race' },
   { n: 27, s: 'pol', place: 'SPAIN', lon: -3.7, lat: 40.4, t: 21.45, text: 'Campaign ends before Sunday’s snap election' },
   { n: 28, s: 'pol', place: 'BANGLADESH', lon: 90.4, lat: 23.8, t: -6, text: 'Banned Awami League’s 2-day shutdown begins' },
   { n: 29, s: 'pol', place: 'VENEZUELA', lon: -66.9, lat: 10.5, t: 24, text: 'WHO chief’s first visit, meets Delcy Rodríguez' },
@@ -221,141 +221,185 @@ const SCENE = {
     <path d="M0 52 q13 -5 27 0 t27 0 t27 0 t27 0 t27 0 t27 0 t27 0 t27 0" stroke="#9fc0d4" stroke-width="2" fill="none"/>`,
 };
 
-// ---------- map ----------
+// ---------- sources shown on the page, and regions ----------
+const SRC = {
+  1: 'PMN · PiQ', 2: 'Kyiv Post · Ukr. Air Force', 3: 'Al Jazeera · Reuters', 4: 'Caixin · Reuters', 5: 'Reuters · INSEE',
+  6: 'dpa · ZDF', 7: 'Al Jazeera · CBC', 8: 'Reuters · The Standard', 9: 'AP · Yahoo Finance', 10: 'Reuters exclusive',
+  11: 'IRGC via House of Saud · Trend', 12: 'El Universo · Al Jazeera',
+  13: 'Ukrinform', 14: 'LB.ua', 15: 'TASS · Al Jazeera', 16: 'NNA via Shafaq', 17: 'Houthi media · AJ', 18: 'MEMO · Italpress',
+  19: 'France 24 · Africanews', 20: 'Reuters · CNBC', 21: 'Al Jazeera · ToI', 22: 'France 24 · RFE/RL', 23: 'JPost · AJ',
+  24: 'ToI · Al Jazeera', 25: 'AP · MND', 26: 'Africanews', 27: 'Demócrata · AJ', 28: 'NewsLantern',
+  29: 'AFP · PAHO', 30: 'China MFA', 31: 'InvestingLive', 32: 'NBS via CNBC', 33: 'Al Jazeera · AP',
+  34: 'Antara', 35: 'Irish Times', 36: 'France 24', 37: 'AP · Bloomberg', 38: 'Adobe via Reuters', 39: 'Reuters',
+  40: 'PM transcript · SMH', 41: 'WSLS · Zebra', 42: 'Outlook · myKhel', 43: 'Sky Sports · Crash', 44: 'Sky Sports · ESPN',
+  45: 'Rio Times · InvestorIdeas',
+};
+BRIEFS.push({ n: 45, s: 'eco', place: 'GOLD', lon: -74.0, lat: 40.7, t: 18.5, ax: true, text: 'Gold rebounds 1.9% to $3,637 an ounce' });
+const REG = {
+  EUROPE: [2, 5, 6, 13, 14, 15, 22, 27, 35, 36, 44], AMERICAS: [7, 9, 10, 12, 20, 25, 29, 37, 38, 41],
+  ASIA: [4, 8, 28, 30, 31, 32, 33, 34], 'MIDDLE EAST': [3, 11, 16, 17, 23, 24, 43], OCEANIA: [1, 21, 40, 42],
+  AFRICA: [18, 19, 26], 'GLOBAL MARKETS': [39, 45],
+};
+const ALL = [...LEADS, ...BRIEFS];
+const byN = Object.fromEntries(ALL.map((e) => [e.n, e]));
+const NSTORY = ALL.length;
+
+// ---------- locator inset: numbered lead pins only ----------
 const land = LAND.map((p) => `<path d="${poly(p)}"/>`).join('');
 const seas = SEAS.map((p) => `<path d="${poly(p)}"/>`).join('');
-const dots = BRIEFS.map((b) => `<circle cx="${px(b.lon).toFixed(1)}" cy="${py(b.lat).toFixed(1)}" r="2.6" fill="${SEC[b.s].c}" stroke="#fff" stroke-width="0.8"/>`).join('');
-const MAPOFF = { 1: [-10, -8], 2: [-2, -9], 3: [-9, 6], 4: [9, -4], 5: [-9, -2], 6: [6, -8], 7: [9, -6], 8: [9, 6], 9: [9, 5], 10: [-9, 6], 11: [9, 3], 12: [-9, 4] };
+const MAPOFF = { 1: [-9, -7], 2: [-3, -9], 3: [-8, 6], 4: [9, -4], 5: [-9, -3], 6: [7, -7], 7: [8, -6], 8: [8, 6], 9: [9, 5], 10: [-9, 6], 11: [9, 3], 12: [-9, 4] };
 const leadPins = LEADS.map((l) => {
   const x = px(l.lon), y = py(l.lat), [dx, dy] = MAPOFF[l.n], c = SEC[l.s].c;
-  return `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + dx).toFixed(1)}" y2="${(y + dy).toFixed(1)}" stroke="${c}" stroke-width="1.2"/>
-    <circle cx="${(x + dx).toFixed(1)}" cy="${(y + dy).toFixed(1)}" r="6.3" fill="${c}" stroke="#fff" stroke-width="1.2"/>
-    <text x="${(x + dx).toFixed(1)}" y="${(y + dy + 3.2).toFixed(1)}" text-anchor="middle" class="mpn">${l.n}</text>`;
+  return `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + dx).toFixed(1)}" y2="${(y + dy).toFixed(1)}" stroke="${c}" stroke-width="1"/>
+    <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6" fill="${c}"/>
+    <circle cx="${(x + dx).toFixed(1)}" cy="${(y + dy).toFixed(1)}" r="5.6" fill="${c}" stroke="#fff" stroke-width="1"/>
+    <text x="${(x + dx).toFixed(1)}" y="${(y + dy + 2.9).toFixed(1)}" text-anchor="middle" class="mpn">${l.n}</text>`;
 }).join('');
 const map = `<svg width="${MAP_W}" height="${MAP_H}" viewBox="0 0 ${MAP_W} ${MAP_H}">
   <rect width="${MAP_W}" height="${MAP_H}" fill="#dfe8ee"/>
-  <g fill="#cfc6b0" stroke="#b1a78e" stroke-width="0.5" stroke-linejoin="round">${land}</g>
-  <g fill="#dfe8ee">${seas}</g>${dots}${leadPins}
+  <g fill="#cfc6b0" stroke="#b1a78e" stroke-width="0.4" stroke-linejoin="round">${land}</g>
+  <g fill="#dfe8ee">${seas}</g>${leadPins}
 </svg>`;
 
-// ---------- UTC timeline ----------
-const TL_W = 981, TL_H = 108, T0 = -14, T1 = 30, AX = 60, X0 = 6, XW = TL_W - 12;
+// ---------- thin UTC timeline ----------
+const TL_W = 981, TL_H = 88, T0 = -14, T1 = 30, AX = 52, X0 = 6, XW = TL_W - 12;
 const tx = (t) => X0 + ((t - T0) / (T1 - T0)) * XW;
-const all = [...LEADS.map((l) => ({ ...l, lead: true })), ...BRIEFS].sort((a, b) => a.t - b.t || a.n - b.n);
-const rows = [[], [], [], []];
-const marks = all.map((e) => {
+const rows = [[], [], []];
+const marks = [...ALL].sort((a, b) => a.t - b.t || a.n - b.n).map((e) => {
   const x = tx(e.t);
   let r = 0;
-  while (r < 3 && rows[r].some((q) => Math.abs(q - x) < 15)) r++;
+  while (r < 2 && rows[r].some((q) => Math.abs(q - x) < 14)) r++;
   rows[r].push(x);
-  const y = AX - 9 - r * 14, c = SEC[e.s].c;
+  const y = AX - 8 - r * 12.5, c = SEC[e.s].c, lead = e.n <= 12;
   const fill = e.ax ? '#fff' : c, txt = e.ax ? c : '#fff';
-  return `<line x1="${x.toFixed(1)}" y1="${AX}" x2="${x.toFixed(1)}" y2="${y + 6}" stroke="${c}" stroke-width="0.8" opacity="0.6"/>
-    <circle cx="${x.toFixed(1)}" cy="${y}" r="${e.lead ? 7 : 6.2}" fill="${fill}" stroke="${c}" stroke-width="1.4"/>
-    <text x="${x.toFixed(1)}" y="${y + 3.1}" text-anchor="middle" class="tln" fill="${txt}">${e.n}</text>`;
+  return `<line x1="${x.toFixed(1)}" y1="${AX}" x2="${x.toFixed(1)}" y2="${y + 5}" stroke="${c}" stroke-width="0.8" opacity="0.6"/>
+    <circle cx="${x.toFixed(1)}" cy="${y}" r="${lead ? 6.3 : 5.7}" fill="${fill}" stroke="${c}" stroke-width="1.3"/>
+    <text x="${x.toFixed(1)}" y="${y + 2.9}" text-anchor="middle" class="tln" fill="${txt}">${e.n}</text>`;
 }).join('');
 const ticks = [];
 for (let t = -12; t <= 24; t += 6) {
   const d = t < 0 ? 26 : t < 24 ? 27 : 28, h = ((t % 24) + 24) % 24;
   ticks.push(`<line x1="${tx(t).toFixed(1)}" y1="${AX - 2}" x2="${tx(t).toFixed(1)}" y2="${AX + 3}" stroke="#16181c"/>
-    <text x="${tx(t).toFixed(1)}" y="${AX + 12}" text-anchor="middle" class="tlt">${h === 0 ? `${d} NOV 00:00` : String(h).padStart(2, '0') + ':00'}</text>`);
+    <text x="${tx(t).toFixed(1)}" y="${AX + 11}" text-anchor="middle" class="tlt">${h === 0 ? `${d} NOV 00:00` : String(h).padStart(2, '0') + ':00'}</text>`);
 }
 const ZONES = [['NEW ZEALAND', 13], ['BEIJING · TOKYO', 8.5], ['PARIS · BERLIN', 1], ['NEW YORK', -5]];
 const bands = ZONES.map(([name, off], i) => {
-  const a = Math.max(T0, -off), b = Math.min(T1, 24 - off), y = AX + 24 + i * 6.5;
-  return `<rect x="${tx(a).toFixed(1)}" y="${y}" width="${(tx(b) - tx(a)).toFixed(1)}" height="2.6" fill="#16181c" opacity="${0.8 - i * 0.12}"/>
-    <text x="${(tx(a) + 2).toFixed(1)}" y="${y - 0.8}" class="tlz">27 NOV · ${name}</text>`;
+  const a = Math.max(T0, -off), b = Math.min(T1, 24 - off), y = AX + 20 + i * 4.6;
+  return `<rect x="${tx(a).toFixed(1)}" y="${y}" width="${(tx(b) - tx(a)).toFixed(1)}" height="2.2" fill="#16181c" opacity="${0.8 - i * 0.12}"/>
+    <text x="${(b >= T1 - 3 ? tx(a) - 3 : tx(b) + 3).toFixed(1)}" y="${y + 2.6}" class="tlz"${b >= T1 - 3 ? ' text-anchor="end"' : ''}>${name}</text>`;
 }).join('');
 const timeline = `<svg width="${TL_W}" height="${TL_H}" viewBox="0 0 ${TL_W} ${TL_H}">
-  <rect x="${tx(0).toFixed(1)}" y="2" width="${(tx(24) - tx(0)).toFixed(1)}" height="${AX - 2}" fill="#fff6d6"/>
-  <text x="${(tx(12)).toFixed(1)}" y="${AX + 22}" text-anchor="middle" class="tlz">◄ 27 NOV UTC ►</text>
-  <line x1="${X0}" y1="${AX}" x2="${X0 + XW}" y2="${AX}" stroke="#16181c" stroke-width="1.5"/>
+  <rect x="${tx(0).toFixed(1)}" y="1" width="${(tx(24) - tx(0)).toFixed(1)}" height="${AX - 1}" fill="#fff6d6"/>
+  <line x1="${X0}" y1="${AX}" x2="${X0 + XW}" y2="${AX}" stroke="#16181c" stroke-width="1.4"/>
   ${ticks.join('')}${marks}${bands}
 </svg>`;
 
-// ---------- cards and lists ----------
+// ---------- lead cards ----------
+const VER = { OFFICIAL: 'OFFICIAL', REPORTED: 'REPORTED', CLAIM: 'CLAIM', ONGOING: 'ONGOING' };
 const leads = LEADS.map((l) => {
   const c = SEC[l.s].c;
   return `<div class="card" style="--c:${c}">
-    <div class="pic"><svg width="214" height="66" viewBox="0 0 214 66">${SCENE[l.scene]}</svg><b class="num">${l.n}</b><em class="t-${l.tag}">${l.tag}</em></div>
-    <div class="txt"><div class="kick">${l.place}</div><div class="tm">${l.time}</div>
-      <div class="head">${l.head}</div><div class="fact">${l.fact}</div></div></div>`;
+    <div class="pic"><svg width="238" height="45" viewBox="0 0 214 66" preserveAspectRatio="xMidYMid slice">${SCENE[l.scene]}</svg><b class="num">${l.n}</b><em class="t-${l.tag}">${VER[l.tag]}</em></div>
+    <div class="txt"><div class="kick"><span>${l.place}</span><i>${l.time}</i></div>
+      <div class="head">${l.head}</div><div class="fact">${l.fact}</div><div class="src">Source: ${SRC[l.n]}</div></div></div>`;
 }).join('');
-const order = ['war', 'pol', 'eco', 'nrg', 'dis'];
-const lists = order.map((k) => {
-  const items = BRIEFS.filter((b) => b.s === k || (k === 'dis' && b.s === 'spt'));
-  return `<div class="sh" style="--c:${SEC[k].c}">${SEC[k].name}</div><ol>${items.map((b) =>
-    `<li style="--c:${SEC[b.s].c}"><b>${b.n}</b><span class="pl">${b.place}</span><span class="tx">${b.text}</span></li>`).join('')}</ol>`;
-}).join('');
+
+// ---------- dense list grouped by region ----------
+const groups = Object.entries(REG).map(([name, ns]) => [name, ns.filter((n) => n > 12)]).filter(([, ns]) => ns.length);
+const lines = [];
+for (const [name, ns] of groups) {
+  lines.push(`<div class="gh">${name}</div>`);
+  for (const n of ns) {
+    const b = byN[n], c = SEC[b.s].c;
+    lines.push(`<div class="li" style="--c:${c}"><b>${n}</b><span class="pl">${b.place}</span><span class="tx">${b.text}</span><span class="so">${SRC[n]}</span></div>`);
+  }
+}
+const half = Math.ceil(lines.length / 2);
+const col1 = lines.slice(0, half).join(''), col2 = lines.slice(half).join('');
+
+// ---------- numbers of the day, chips, date check ----------
+const NUMS = [['65–65', 'NZ seats, hung parliament'], ['155', 'drones launched at Ukraine'], ['+3.7%', 'Shanghai index close'],
+  ['−0.2%', 'France Q3 GDP, revised'], ['$95.44', 'Brent settlement'], ['42', 'rivers burst banks, Ecuador']];
+const nums = NUMS.map(([v, k]) => `<div class="nb"><b>${v}</b><span>${k}</span></div>`).join('');
+const chips = Object.entries(REG).map(([name, ns]) => `<span class="chip">${name} <b>${ns.length}</b></span>`).join('');
 const leftOut = LEFT_OUT.map(([t, d]) => `<li><span>${t}</span><s>${d}</s></li>`).join('');
-const NSTORY = LEADS.length + BRIEFS.length;
 
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{width:1024px;height:1024px;background:#f7f3ea;color:#16181c;font-family:'Inter',sans-serif;overflow:hidden;position:relative}
-.top{padding:8px 20px 0 20px}
-.mast{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #16181c;padding-bottom:4px}
-.mast h1{font-family:'Playfair Display',serif;font-weight:900;font-size:38px;line-height:0.95;letter-spacing:-0.5px}
-.mast .tag{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:1.3px;color:#5a5f66;text-align:right;line-height:1.1}
-.date{display:flex;justify-content:space-between;align-items:center;background:#16181c;color:#fff;padding:4px 14px}
-.date h1{font-family:'Playfair Display',serif;font-weight:900;font-size:27px;line-height:1;color:#f7f3ea;letter-spacing:-0.3px}
-.date b{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:42px;letter-spacing:2px;line-height:1.05;color:#ffd75e}
-.date i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:16px;letter-spacing:1px;color:#d9d4c7;text-align:right;line-height:1.1}
-.check{margin:4px 20px 0 20px;background:#fff6d6;border:1.5px solid #d9b94a;padding:2px 10px;font-family:'Barlow Condensed',sans-serif;font-size:15px;color:#3a3320;white-space:nowrap}
-.check b{font-weight:800;color:#7a5a00;letter-spacing:1px;margin-right:6px}
-.tl{margin:4px 20px 0 20px;border:1.5px solid #16181c;background:#fff;line-height:0;position:relative}
-.tlh{display:flex;justify-content:space-between;align-items:center;line-height:1;padding:3px 8px;border-bottom:1px solid #d6cfbf;font-family:'Barlow Condensed',sans-serif}
-.tlh b{font-weight:800;font-size:13px;letter-spacing:1px}.tlh span{font-size:12px;font-weight:600;color:#5a5f66}
-.tln{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:9.5px}
-.tlt{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:10.5px;fill:#33373d}
-.tlz{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:8.5px;letter-spacing:0.6px;fill:#33373d}
-.body{display:flex;gap:10px;margin:6px 20px 0 20px}
-.leads{width:662px;display:grid;grid-template-columns:repeat(3,214px);grid-auto-rows:186px;gap:6px 10px}
+.hero{position:absolute;left:20px;top:10px;width:716px}
+.mast{display:flex;align-items:baseline;gap:10px;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:600;letter-spacing:0.8px;color:#5a5f66}
+.mast h1{font-family:'Playfair Display',serif;font-weight:900;font-size:22px;color:#16181c;letter-spacing:-0.2px}
+.date{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:66px;line-height:0.98;letter-spacing:1px;margin-top:1px}
+.date span{color:#b3261e}
+.tops{font-family:'Barlow Condensed',sans-serif;font-size:16.5px;font-weight:700;margin-top:3px;white-space:nowrap}
+.tops b{background:#16181c;color:#fff;padding:0 5px;margin-right:6px;font-size:13px;letter-spacing:1px;vertical-align:1px}
+.chips{display:flex;gap:5px;margin-top:5px}
+.chip{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.6px;border:1.3px solid #16181c;border-radius:10px;padding:0 7px;line-height:16px;background:#fff}
+.chip b{color:#b3261e}
+.inset{position:absolute;right:20px;top:12px;width:250px;border:1.5px solid #16181c;background:#fff;line-height:0}
+.inset .cap{position:absolute;left:3px;bottom:2px;font-family:'Barlow Condensed',sans-serif;font-size:9.5px;font-weight:700;line-height:1;color:#33373d;background:#ffffffc0;padding:1px 2px}
+.mpn{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:7.8px;fill:#fff}
+.tl{position:absolute;left:20px;top:150px;width:984px;border:1.5px solid #16181c;background:#fff;line-height:0}
+.tlh{position:absolute;left:8px;top:3px;font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:600;color:#5a5f66;line-height:1}
+.tlh b{color:#16181c;font-weight:800;letter-spacing:0.8px;margin-right:6px}
+.tln{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:8.6px}
+.tlt{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:10px;fill:#33373d}
+.tlz{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:7.5px;letter-spacing:0.5px;fill:#33373d}
+.leads{position:absolute;left:20px;top:246px;width:984px;display:grid;grid-template-columns:repeat(4,240px);grid-auto-rows:146px;gap:6px 8px}
 .card{background:#fff;border:1.2px solid #d6cfbf;border-top:4px solid var(--c);display:flex;flex-direction:column;overflow:hidden}
-.pic{position:relative;height:66px;line-height:0;border-bottom:1px solid #e6dfd0}
+.pic{position:relative;height:45px;line-height:0;border-bottom:1px solid #e6dfd0;overflow:hidden}
 .sc{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:13px;fill:#fff}
-.num{position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;line-height:1;border:1.5px solid #fff}
-.pic em{position:absolute;right:4px;top:4px;font-style:normal;font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:800;letter-spacing:1px;padding:0 5px;border-radius:3px;line-height:15px}
-.t-OFFICIAL{background:#16181c;color:#fff}.t-REPORTED{background:#ffffffe0;color:#33373d;border:1px solid #9a948c}
+.num{position:absolute;left:4px;top:4px;width:21px;height:21px;border-radius:50%;background:var(--c);color:#fff;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:13.5px;display:flex;align-items:center;justify-content:center;line-height:1;border:1.5px solid #fff}
+.pic em{position:absolute;right:4px;top:4px;font-style:normal;font-family:'Barlow Condensed',sans-serif;font-size:10.5px;font-weight:800;letter-spacing:1px;padding:0 5px;border-radius:3px;line-height:14px}
+.t-OFFICIAL{background:#16181c;color:#fff}.t-REPORTED{background:#ffffffe8;color:#33373d;border:1px solid #9a948c}
 .t-CLAIM{background:#fff;color:#a3201c;border:1.3px solid #a3201c}.t-ONGOING{background:#b0480e;color:#fff}
-.txt{padding:3px 7px 4px 7px;display:flex;flex-direction:column;flex:1;min-height:0}
-.kick{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:13px;letter-spacing:0.9px;color:var(--c);line-height:1.1}
-.tm{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:11.5px;color:#6a6f76;line-height:1.1}
-.head{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:20px;line-height:0.98;margin-top:2px;letter-spacing:-0.2px}
-.fact{font-size:10.6px;line-height:1.22;color:#33373d;margin-top:auto}
-.side{flex:1;display:flex;flex-direction:column;min-width:0}
-.map{border:1.5px solid #16181c;line-height:0}
-.mpn{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:8.5px;fill:#fff}
-.sh{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:12.5px;letter-spacing:1.2px;color:var(--c);border-bottom:2px solid var(--c);margin-top:3px;line-height:1.15}
-ol{list-style:none}
-ol li{display:flex;align-items:center;gap:4px;border-bottom:1px solid #e2dbcb;height:14.9px;font-family:'Barlow Condensed',sans-serif;white-space:nowrap;overflow:hidden}
-ol li b{flex:none;width:19px;height:13.5px;border-radius:7px;background:var(--c);color:#fff;font-weight:800;font-size:10.5px;display:flex;align-items:center;justify-content:center}
-ol li .pl{flex:none;font-weight:700;font-size:10.5px;letter-spacing:0.4px;color:var(--c);width:56px}
-ol li .tx{font-size:13px;font-weight:500;color:#1e2126;overflow:hidden}
-.out{margin-top:5px;border:1.5px dashed #8a8f96;padding:2px 6px;background:#f1ece0}
-.out h3{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:11.5px;letter-spacing:1px;color:#5a5f66;line-height:1.2}
+.txt{padding:2px 7px 3px 7px;display:flex;flex-direction:column;flex:1;min-height:0}
+.kick{display:flex;justify-content:space-between;align-items:baseline;font-family:'Barlow Condensed',sans-serif;line-height:1.15;white-space:nowrap}
+.kick span{font-weight:800;font-size:12px;letter-spacing:0.8px;color:var(--c)}
+.kick i{font-style:normal;font-weight:600;font-size:10.5px;color:#6a6f76}
+.head{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:18.5px;line-height:0.98;margin-top:1px;letter-spacing:-0.2px}
+.fact{font-size:10.4px;line-height:1.2;color:#33373d;margin-top:3px}
+.src{margin-top:auto;font-family:'Barlow Condensed',sans-serif;font-size:10.5px;font-weight:600;color:#7a7f86;line-height:1.1}
+.list{position:absolute;left:20px;top:706px;width:744px;display:grid;grid-template-columns:368px 368px;gap:0 8px}
+.gh{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:11.5px;letter-spacing:1.2px;color:#16181c;border-bottom:1.6px solid #16181c;line-height:13px}
+.li{display:flex;align-items:center;gap:4px;height:13.9px;border-bottom:1px solid #e2dbcb;font-family:'Barlow Condensed',sans-serif;white-space:nowrap;overflow:hidden}
+.li b{flex:none;width:19px;height:12.5px;border-radius:6px;background:var(--c);color:#fff;font-weight:800;font-size:10px;display:flex;align-items:center;justify-content:center}
+.li .pl{flex:none;width:58px;font-weight:700;font-size:10px;letter-spacing:0.3px;color:var(--c)}
+.li .tx{flex:1;font-size:12.6px;font-weight:500;color:#1e2126;overflow:hidden}
+.li .so{flex:none;font-size:9.8px;color:#8a8f96;font-weight:600}
+.panel{position:absolute;right:20px;top:706px;width:232px}
+.ph{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:12px;letter-spacing:1.2px;border-bottom:1.6px solid #16181c;line-height:14px}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:3px 6px;margin-top:3px}
+.nb{background:#fff;border:1px solid #d6cfbf;padding:1px 5px;line-height:1}
+.nb b{display:block;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:19px;color:#b3261e;line-height:1.05}
+.nb span{font-family:'Barlow Condensed',sans-serif;font-size:10px;color:#4a4f56;font-weight:600}
+.out{margin-top:6px;border:1.5px dashed #8a8f96;padding:2px 6px 3px 6px;background:#f1ece0}
+.out h3{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:11.5px;letter-spacing:0.8px;color:#5a5f66;line-height:1.25}
+.out p{font-family:'Barlow Condensed',sans-serif;font-size:10.5px;color:#4a4f56;line-height:1.2;margin-bottom:2px}
 .out ul{list-style:none}
-.out li{display:flex;justify-content:space-between;font-family:'Barlow Condensed',sans-serif;font-size:11.5px;color:#5a5f66;line-height:13.4px}
+.out li{display:flex;justify-content:space-between;font-family:'Barlow Condensed',sans-serif;font-size:10.8px;color:#5a5f66;line-height:12.6px}
 .out li span{text-decoration:line-through;text-decoration-color:#a3201c80}
 .out li s{text-decoration:none;font-weight:700;color:#a3201c}
-.foot{position:absolute;left:20px;right:20px;bottom:5px;border-top:1.5px solid #16181c;padding-top:3px;display:flex;justify-content:space-between;font-family:'Barlow Condensed',sans-serif;font-size:12px;letter-spacing:0.3px;color:#5a5f66}
+.foot{position:absolute;left:20px;right:20px;bottom:5px;border-top:1.5px solid #16181c;padding-top:3px;display:flex;justify-content:space-between;font-family:'Barlow Condensed',sans-serif;font-size:11.5px;letter-spacing:0.3px;color:#5a5f66}
 .leg{display:flex;gap:9px}.leg em{font-style:normal;font-weight:700}
 </style></head><body>
-<div class="top">
-  <div class="date"><h1>The World Today</h1><b>FRIDAY, 27 NOVEMBER 2026</b><i>${NSTORY} STORIES · 9 REGIONS<br>2 SOURCES EACH</i></div>
+<div class="hero">
+  <div class="mast"><h1>The World Today</h1><span>${NSTORY} stories, each dated 27 Nov in its own local time · two sources each</span></div>
+  <div class="date">FRIDAY, <span>27 NOVEMBER</span> 2026</div>
+  <div class="tops"><b>TOP</b>France in recession · Beijing props up stocks · Iran claims Hormuz mine hit · NZ hung parliament</div>
+  <div class="chips">${chips}</div>
 </div>
-<div class="check"><b>DATE CHECK</b>Each story happened, or was first reported, on Friday 27 Nov 2026 in its own local time; two outlets dated that day confirm each.</div>
-<div class="tl"><div class="tlh"><b>UTC TIMELINE OF THE DAY</b><span>numbers = stories · ● time reported · ○ part of day only · bars = 27 Nov in local time</span></div>${timeline}</div>
-<div class="body">
-  <div class="leads">${leads}</div>
-  <div class="side">
-    <div class="map">${map}</div>
-    ${lists}
-    <div class="out"><h3>LEFT OUT — REAL, BUT NOT 27 NOV LOCAL</h3><ul>${leftOut}</ul></div>
-  </div>
+<div class="inset">${map}<span class="cap">LOCATOR · LEAD STORIES 1–12</span></div>
+<div class="tl"><div class="tlh"><b>UTC TIMELINE</b>● time reported · ○ part of day only · bars: 27 Nov local</div>${timeline}</div>
+<div class="leads">${leads}</div>
+<div class="list"><div>${col1}</div><div>${col2}</div></div>
+<div class="panel">
+  <div class="ph">NUMBERS OF THE DAY</div><div class="nums">${nums}</div>
+  <div class="out"><h3>DATE CHECK</h3><p>Every item is dated 27 Nov in its own local time. Rejected as another day:</p><ul>${leftOut}</ul></div>
 </div>
 <div class="foot"><div class="leg">${['war', 'pol', 'eco', 'nrg', 'dis', 'spt'].map((k) => `<em style="color:${SEC[k].c}">■ ${SEC[k].short}</em>`).join('')}</div>
-<div>Sources incl. Reuters · AP · AFP · Al Jazeera · France 24 · dpa · Ukrinform · Caixin · El Universo</div></div>
+<div>Sources incl. Reuters · AP · AFP · Al Jazeera · France 24 · dpa · Caixin · El Universo · Sky Sports</div></div>
 </body></html>`;
 
 writeFileSync(new URL('./page.html', import.meta.url), html);

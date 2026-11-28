@@ -1,4 +1,4 @@
-# Sources for "The World Today", Friday 27 November 2026 (v4, 44 stories)
+# Sources for "The World Today", Friday 27 November 2026 (v4, 45 stories)
 
 **Rule.** Every story happened, or was first reported, on 27 Nov 2026 in its own local time zone, and is confirmed by two outlets dated 27 Nov (or 28 Nov in a zone ahead of the event's). Nothing is from before 13 Nov 2026.
 
@@ -66,6 +66,7 @@ Every story has at least one opened source.
 | 42 | Cricket: NZ 246/5 v India on day one, Christchurch | close of play; *reported* 12:03 IST → 06:33 UTC (19:33 NZDT) | opened: https://www.outlookindia.com/sports/cricket/india-vs-new-zealand-2nd-test-day-1-report-akash-deep-tom-blundell-glenn-phillips-christchurch (27 November 2026 12:03 pm) | opened: https://www.mykhel.com/cricket/india-vs-new-zealand-2nd-test-what-worked-and-what-didnt-work-for-india-on-day-1-in-christchurch-460221.html (Friday, November 27, 2026, 13:26 IST) |
 | 43 | F1 Qatar: Antonelli fastest in both Friday practices | *reported* 14:34 GMT → 14:34 UTC (17:34 Doha) | opened: https://www.skysports.com/f1/news/13617130/qatar-gp-kimi-antonelli-dominates-first-practice-from-george-russell-at-lusail-international-circuit (Friday 27 November 2026 14:34, UK) | opened: https://www.crash.net/f1/results/1111050/1/2026-f1-qatar-grand-prix-friday-practice-results (27 Nov 2026) |
 | 44 | Nottingham Forest 3–2 Chelsea | 20:00 GMT kick-off → 20:00 UTC | opened: https://www.skysports.com/football/nottingham-forest-vs-chelsea/report/559562 (Friday 27 November 2026 22:16, UK) | opened: https://www.espn.com/soccer/report/_/gameId/401879225 (Nov 27, 2026) |
+| 45 | Gold rebounds 1.9% to $3,637 an ounce | Friday New York session → ≈ 18:30 UTC (≈); Rio Times stamp 22:01 BRT 27 Nov → 01:01 UTC 28 Nov | opened: https://www.riotimesonline.com/gold-silver-precious-metals-friday-november-27-2026/ (November 27, 2026; dateModified 2026-11-27T22:01:12-03:00; "Gold rose 1.94% to US$3,637") | opened: https://www.investorideas.com/news/2026/mining/11271-daily-gold-trading-report-friday-november-27-2026.asp (November 27, 2026; gold "trading near $3,663" in the Friday session) |
 
 ## Left out: real stories, but not 27 Nov in their local time
 
@@ -76,6 +77,7 @@ Every story has at least one opened source.
 | US disables ship trying to breach Iran blockade | Strike was Thu 26 Nov | https://www.aljazeera.com/news/2026/11/27/us-military-says-it-disabled-merchant-ship-trying-to-breach-iran-blockade |
 | S&P upgrade of South Africa to BB+ | Announced Friday evening US time, already 28 Nov in South Africa (first local report 28 Nov 03:03 SAST) | https://www.ebnewsdaily.co.za/2026/11/28/south-africa-sp-credit-rating-upgrade-rand-debt-november-2026/ |
 | Return of 9 Ukrainian children via Melania Trump (not shown in image) | First announced by the White House on 25 Nov | https://www.whitehouse.gov/briefings-statements/2026/11/first-lady-melania-trump-secures-reunification-of-nine-additional-children-with-their-families/ |
+| Eisenkot's coalition deal with the Democrats (not shown) | Agreed Thu 26 Nov (France 24, issued 27/11 07:46) | https://www.france24.com/en/middle-east/20261127-israel-s-eisenkot-agrees-to-coalition-deal-with-left-wing-democrats |
 
 Also checked and dropped for lack of a second dated source, a clock time, or because they were stale:
 - Erin Patterson's High Court bid
