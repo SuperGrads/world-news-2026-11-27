@@ -1,10 +1,10 @@
-// Builds the v4 front page for Friday 27 November 2026 and writes build/page.html.
+// Builds the v5 front page for Friday 27 November 2026 and writes build/page.html.
 // Rendered to PNG by build/render.sh (headless Chrome), then copied into place by main.ts.
 // Every story happened, or was first reported, on 27 Nov 2026 in its own local time; see build/sources.md.
 import { writeFileSync } from 'node:fs';
 
 // ---------- small locator map (equirectangular, cropped) ----------
-const MAP_W = 247, MAP_H = 128;
+const MAP_W = 220, MAP_H = 108;
 const LON0 = -128, LON1 = 182, LAT0 = 66, LAT1 = -48;
 const px = (lon) => ((lon - LON0) / (LON1 - LON0)) * MAP_W;
 const py = (lat) => ((LAT0 - lat) / (LAT0 - LAT1)) * MAP_H;
@@ -55,105 +55,6 @@ const SEAS = [
   [[28,41.5],[28,44],[30,46],[33,44.5],[37,45.3],[39,44],[41,41.5],[36,41.7],[31,41.2]], // Black Sea
   [[47,44],[49,46.5],[52,46.5],[53,42],[54,38],[51,37],[49,38.5],[50,40.5],[47,43]],    // Caspian
 ];
-
-// ---------- sections ----------
-const SEC = {
-  war: { name: 'CONFLICT & SECURITY', short: 'CONFLICT', c: '#a3201c' },
-  pol: { name: 'POLITICS & DIPLOMACY', short: 'POLITICS', c: '#1f4e8c' },
-  eco: { name: 'ECONOMY & MARKETS', short: 'ECONOMY', c: '#1d6b45' },
-  nrg: { name: 'ENERGY', short: 'ENERGY', c: '#a86b00' },
-  dis: { name: 'DISASTER & SPORT', short: 'DISASTER', c: '#6b3fa0' },
-  spt: { name: 'DISASTER & SPORT', short: 'SPORT', c: '#0f7c8a' },
-};
-
-// t = hours after 27 Nov 2026 00:00 UTC (event time when reported, else first report).
-// ax = true when only the part of day is known (shown hollow on the timeline).
-const LEADS = [
-  { n: 1, s: 'pol', tag: 'OFFICIAL', place: 'NEW ZEALAND', lon: 174.8, lat: -41.3, t: 1, time: '14:00 NZDT · 01:00 UTC', scene: 'scale',
-    head: 'Final count leaves NZ parliament hung, 65–65',
-    fact: 'Special votes cost PM Luxon’s coalition its majority: National 40, Labour 36.' },
-  { n: 2, s: 'war', tag: 'REPORTED', place: 'UKRAINE', lon: 30.5, lat: 50.4, t: 1, ax: true, time: 'overnight · ≈01:00 UTC', scene: 'drones',
-    head: 'Russia launches 155 drones at Ukraine',
-    fact: '110 downed, Air Force says; strikes recorded at 27 locations.' },
-  { n: 3, s: 'war', tag: 'CLAIM', place: 'GAZA', lon: 34.45, lat: 31.5, t: 3, ax: true, time: 'dawn · ≈03:00 UTC', scene: 'ruin',
-    head: 'Hamas: chief’s son survives Israeli strike',
-    fact: 'Dawn strike hit Izzeldeen al-Hayya’s home; 4 killed elsewhere in Gaza.' },
-  { n: 4, s: 'eco', tag: 'REPORTED', place: 'CHINA', lon: 121.5, lat: 31.2, t: 7, time: '15:00 CST · 07:00 UTC', scene: 'candles',
-    head: 'Beijing vows market support; stocks surge',
-    fact: 'Cabinet tells state funds to steady markets; Shanghai closes up 3.7%.' },
-  { n: 5, s: 'eco', tag: 'OFFICIAL', place: 'FRANCE', lon: 2.35, lat: 48.85, t: 11.4, time: 'reported 12:24 CET · 11:24 UTC', scene: 'eiffel',
-    head: 'France slips into technical recession',
-    fact: 'Statistics office INSEE revises Q3 GDP to −0.2%, after a dip in Q2.' },
-  { n: 6, s: 'pol', tag: 'OFFICIAL', place: 'GERMANY', lon: 13.4, lat: 52.5, t: 15.7, time: 'by 16:41 CET · 15:41 UTC', scene: 'dome',
-    head: 'Bundestag passes record 2027 budget',
-    fact: '€556bn in spending approved by 316 votes to 260 (dpa).' },
-  { n: 7, s: 'pol', tag: 'OFFICIAL', place: 'CANADA', lon: -75.7, lat: 45.4, t: 14.75, ax: true, time: 'morning ET · ≈14:45 UTC', scene: 'court',
-    head: 'Supreme Court upholds Quebec’s Bill 21',
-    fact: 'Ban on religious symbols for some public workers stays in force.' },
-  { n: 8, s: 'war', tag: 'REPORTED', place: 'TAIWAN', lon: 121.0, lat: 23.7, t: 14.5, time: 'reported 22:30 TST · 14:30 UTC', scene: 'jets',
-    head: 'China sends 30 warplanes as Taiwan vote nears',
-    fact: 'Taipei: 26 crossed the median line on the eve of local elections.' },
-  { n: 9, s: 'eco', tag: 'REPORTED', place: 'USA', lon: -74.0, lat: 40.7, t: 18, time: '13:00 ET · 18:00 UTC', scene: 'bourse',
-    head: 'Wall St ends its best week in over a year',
-    fact: 'Black Friday half-day: Dow +591.99 to 50,774.94; S&P 500 +1.6%.' },
-  { n: 10, s: 'nrg', tag: 'REPORTED', place: 'OPEC · VENEZUELA · IRAQ', lon: -66.9, lat: 10.5, t: 20.45, time: '15:27 ET · 20:27 UTC', scene: 'barrels',
-    head: 'US pushed Venezuela, Iraq to weigh OPEC exit',
-    fact: 'Reuters, citing sources: Washington also blocked Venezuela’s OPEC dues.' },
-  { n: 11, s: 'nrg', tag: 'CLAIM', place: 'IRAN · HORMUZ', lon: 56.3, lat: 26.6, t: 6, ax: true, time: 'Friday morning · ≈06:00 UTC', scene: 'mine',
-    head: 'Iran’s Guards say tanker hit Hormuz mines',
-    fact: 'IRGC says a “violating” tanker exploded; no vessel named, unconfirmed.' },
-  { n: 12, s: 'dis', tag: 'ONGOING', place: 'ECUADOR', lon: -79.5, lat: -1.8, t: 24, time: '19:00 ECT · 00:00 UTC 28th', scene: 'flood',
-    head: 'Deadly floods swamp Ecuador',
-    fact: '42 rivers burst their banks in 7 provinces on Friday, risk agency SNGR says.' },
-];
-
-const BRIEFS = [
-  // conflict & security
-  { n: 13, s: 'war', place: 'UKRAINE', lon: 31.9, lat: 51.0, t: 18.7, text: 'Strike on Nizhyn plant kills 3, injures 7' },
-  { n: 14, s: 'war', place: 'RUSSIA', lon: 38.0, lat: 53.2, t: 14.9, text: 'Kyiv claims hit on Tula missile-fuel plant' },
-  { n: 15, s: 'war', place: 'RUSSIA', lon: 39.8, lat: 64.4, t: 9, ax: true, text: 'Putin commissions new nuclear sub Perm' },
-  { n: 16, s: 'war', place: 'LEBANON', lon: 35.5, lat: 33.3, t: 20.2, text: 'Israeli strikes hit five southern towns' },
-  { n: 17, s: 'war', place: 'YEMEN', lon: 44.0, lat: 13.6, t: 13.1, text: 'Houthis: Saudi strike kills 11 in Taiz' },
-  { n: 18, s: 'war', place: 'SUDAN', lon: 26.5, lat: 12.0, t: 10.9, text: 'RSF attacks kill 14 in Darfur, Kordofan' },
-  { n: 19, s: 'war', place: 'DR CONGO', lon: 29.1, lat: -0.1, t: 17.9, text: 'Uganda to pull its troops out of Lubero' },
-  { n: 20, s: 'war', place: 'USA', lon: -77.0, lat: 38.9, t: 13.4, text: 'Reuters: hackers breached Air Force cloud' },
-  { n: 21, s: 'war', place: 'AUSTRALIA', lon: 151.2, lat: -33.9, t: 3.4, text: 'Sanctions on 2 over Iran-linked arson' },
-  // politics & diplomacy
-  { n: 22, s: 'pol', place: 'UKRAINE', lon: 30.7, lat: 46.5, t: 21.15, text: 'Kyiv offers Russia a Black Sea truce' },
-  { n: 23, s: 'pol', place: 'IRAQ', lon: 44.4, lat: 33.3, t: 15.6, text: 'Trump backs PM’s oil-smuggling crackdown' },
-  { n: 24, s: 'pol', place: 'ISRAEL', lon: 35.2, lat: 31.8, t: 19.5, text: 'Eisenkot says Likud is stalling coalition talks' },
-  { n: 25, s: 'pol', place: 'MEXICO', lon: -99.1, lat: 19.4, t: 18.4, text: 'Formal complaint to US over DEA tip lines' },
-  { n: 26, s: 'pol', place: 'BURUNDI', lon: 29.4, lat: -3.4, t: 15.25, text: 'Opposition chief Rwasa barred from 2027 race' },
-  { n: 27, s: 'pol', place: 'SPAIN', lon: -3.7, lat: 40.4, t: 21.45, text: 'Campaign ends before Sunday’s snap election' },
-  { n: 28, s: 'pol', place: 'BANGLADESH', lon: 90.4, lat: 23.8, t: -6, text: 'Banned Awami League’s 2-day shutdown begins' },
-  { n: 29, s: 'pol', place: 'VENEZUELA', lon: -66.9, lat: 10.5, t: 24, text: 'WHO chief’s first visit, meets Delcy Rodríguez' },
-  { n: 30, s: 'pol', place: 'CHINA', lon: 116.4, lat: 39.9, t: 7.05, text: 'Li Qiang to host IMF, World Bank chiefs on 2 Dec' },
-  // economy & markets
-  { n: 31, s: 'eco', place: 'JAPAN', lon: 139.7, lat: 35.7, t: -0.5, text: 'Tokyo core inflation 2.9%, a 16-month high' },
-  { n: 32, s: 'eco', place: 'CHINA', lon: 114.0, lat: 30.6, t: 1.5, text: 'Industrial profits up 20.1% in October' },
-  { n: 33, s: 'eco', place: 'S. KOREA', lon: 127.0, lat: 37.5, t: 6.5, text: 'Asian shares climb; Seoul’s Kospi leads' },
-  { n: 34, s: 'eco', place: 'INDONESIA', lon: 106.8, lat: -6.2, t: 12.1, text: 'Prabowo at central bank; rupiah −9.9% in 2026' },
-  { n: 35, s: 'eco', place: 'EUROPE', lon: 8.7, lat: 50.1, t: 16.5, text: 'STOXX 600 closes up about 1%, at 643.8' },
-  { n: 36, s: 'eco', place: 'FRANCE', lon: 0.0, lat: 46.5, t: 22, text: 'S&P cuts outlook on France’s A+ to negative' },
-  { n: 37, s: 'eco', place: 'USA', lon: -77.5, lat: 41.5, t: 19, text: '10-year Treasury yield rises to 4.94%' },
-  { n: 38, s: 'eco', place: 'USA', lon: -95.0, lat: 39.0, t: 23.5, text: 'Black Friday online spend $9.7bn by 6:30pm ET' },
-  // energy
-  { n: 39, s: 'nrg', place: 'OIL', lon: 52.5, lat: 27.0, t: 20.2, text: 'Brent settles at $95.44, first weekly gain in Nov.' },
-  { n: 40, s: 'nrg', place: 'AUSTRALIA', lon: 149.1, lat: -35.3, t: 3, ax: true, text: 'Parliament passes national gas reservation law' },
-  // disaster & sport
-  { n: 41, s: 'dis', place: 'USA', lon: -77.4, lat: 37.5, t: 21.15, text: 'Virginia declares emergency after storm' },
-  { n: 42, s: 'spt', place: 'NZ', lon: 172.6, lat: -43.5, t: 6.55, text: 'Cricket: NZ 246/5 v India on day one' },
-  { n: 43, s: 'spt', place: 'QATAR', lon: 51.5, lat: 25.3, t: 14.55, text: 'F1: Antonelli tops both practice sessions' },
-  { n: 44, s: 'spt', place: 'ENGLAND', lon: -1.1, lat: 52.9, t: 20, text: 'Football: Nottingham Forest 3–2 Chelsea' },
-];
-
-const LEFT_OUT = [
-  ['Kuwait drone attack that killed two Italians', '26 Nov'],
-  ['EU budget summit ends without a deal', '26 Nov'],
-  ['US disables ship trying to breach Iran blockade', '26 Nov'],
-  ['S&P upgrade of South Africa (local time)', '28 Nov'],
-];
-
 // ---------- drawn illustrations (214 x 66) ----------
 const SCENE = {
   scale: `<rect width="214" height="66" fill="#dfe9f3"/>
@@ -221,185 +122,200 @@ const SCENE = {
     <path d="M0 52 q13 -5 27 0 t27 0 t27 0 t27 0 t27 0 t27 0 t27 0 t27 0" stroke="#9fc0d4" stroke-width="2" fill="none"/>`,
 };
 
-// ---------- sources shown on the page, and regions ----------
-const SRC = {
-  1: 'PMN · PiQ', 2: 'Kyiv Post · Ukr. Air Force', 3: 'Al Jazeera · Reuters', 4: 'Caixin · Reuters', 5: 'Reuters · INSEE',
-  6: 'dpa · ZDF', 7: 'Al Jazeera · CBC', 8: 'Reuters · The Standard', 9: 'AP · Yahoo Finance', 10: 'Reuters exclusive',
-  11: 'IRGC via House of Saud · Trend', 12: 'El Universo · Al Jazeera',
-  13: 'Ukrinform', 14: 'LB.ua', 15: 'TASS · Al Jazeera', 16: 'NNA via Shafaq', 17: 'Houthi media · AJ', 18: 'MEMO · Italpress',
-  19: 'France 24 · Africanews', 20: 'Reuters · CNBC', 21: 'Al Jazeera · ToI', 22: 'France 24 · RFE/RL', 23: 'JPost · AJ',
-  24: 'ToI · Al Jazeera', 25: 'AP · MND', 26: 'Africanews', 27: 'Demócrata · AJ', 28: 'NewsLantern',
-  29: 'AFP · PAHO', 30: 'China MFA', 31: 'InvestingLive', 32: 'NBS via CNBC', 33: 'Al Jazeera · AP',
-  34: 'Antara', 35: 'Irish Times', 36: 'France 24', 37: 'AP · Bloomberg', 38: 'Adobe via Reuters', 39: 'Reuters',
-  40: 'PM transcript · SMH', 41: 'WSLS · Zebra', 42: 'Outlook · myKhel', 43: 'Sky Sports · Crash', 44: 'Sky Sports · ESPN',
-  45: 'Rio Times · InvestorIdeas',
+// ---------- palette: ink, paper, four beat colours ----------
+const BEAT = {
+  war: { name: 'CONFLICT', c: '#b3261e' },
+  pol: { name: 'POLITICS', c: '#1f4e8c' },
+  eco: { name: 'ECONOMY', c: '#1d6b45' },
+  nrg: { name: 'ENERGY', c: '#9a6200' },
+  oth: { name: 'DISASTER · SPORT', c: '#4d5157' },
 };
-BRIEFS.push({ n: 45, s: 'eco', place: 'GOLD', lon: -74.0, lat: 40.7, t: 18.5, ax: true, text: 'Gold rebounds 1.9% to $3,637 an ounce' });
-const REG = {
-  EUROPE: [2, 5, 6, 13, 14, 15, 22, 27, 35, 36, 44], AMERICAS: [7, 9, 10, 12, 20, 25, 29, 37, 38, 41],
-  ASIA: [4, 8, 28, 30, 31, 32, 33, 34], 'MIDDLE EAST': [3, 11, 16, 17, 23, 24, 43], OCEANIA: [1, 21, 40, 42],
-  AFRICA: [18, 19, 26], 'GLOBAL MARKETS': [39, 45],
-};
-const ALL = [...LEADS, ...BRIEFS];
-const byN = Object.fromEntries(ALL.map((e) => [e.n, e]));
-const NSTORY = ALL.length;
 
-// ---------- locator inset: numbered lead pins only ----------
+// ---------- illustrated: only the day's highest-impact stories ----------
+// time: local and UTC (full log in build/sources.md); tag: verification status.
+const BIG = [
+  { n: 1, b: 'eco', tag: 'REPORTED', place: 'CHINA', lon: 121.5, lat: 31.2, time: '15:00 CST · 07:00 UTC', scene: 'candles',
+    head: 'Beijing vows to steady markets; stocks surge', deck: 'The cabinet tells state funds to support shares; the Shanghai index closes up 3.7%.', src: 'Caixin · Reuters' },
+  { n: 2, b: 'nrg', tag: 'CLAIM', place: 'IRAN · STRAIT OF HORMUZ', lon: 56.3, lat: 26.6, time: 'Fri morning · ≈06:00 UTC', scene: 'mine',
+    head: 'Iran’s Guards say a tanker hit Hormuz mines', deck: 'The IRGC says a “violating” tanker exploded. No vessel was named; no one has confirmed it.', src: 'IRGC via House of Saud · Trend' },
+  { n: 3, b: 'war', tag: 'REPORTED', place: 'UKRAINE', lon: 30.5, lat: 50.4, time: 'overnight · ≈01:00 UTC', scene: 'drones',
+    head: 'Russia launches 155 drones at Ukraine', deck: 'Ukraine’s Air Force says 110 were downed; hits were recorded at 27 locations overnight.', src: 'Kyiv Post · Khanlist' },
+];
+const MID = [
+  { n: 4, b: 'eco', tag: 'OFFICIAL', place: 'FRANCE', lon: 2.35, lat: 48.85, time: '12:24 CET · 11:24 UTC', scene: 'eiffel',
+    head: 'France slips into technical recession', src: 'Reuters · INSEE' },
+  { n: 5, b: 'eco', tag: 'REPORTED', place: 'USA', lon: -74.0, lat: 40.7, time: '13:00 ET · 18:00 UTC', scene: 'bourse',
+    head: 'Wall St ends its best week in over a year', src: 'AP · Yahoo Finance' },
+  { n: 6, b: 'nrg', tag: 'REPORTED', place: 'OPEC', lon: -66.9, lat: 10.5, time: '15:27 ET · 20:27 UTC', scene: 'barrels',
+    head: 'US pushed Venezuela, Iraq to weigh OPEC exit', src: 'Reuters exclusive' },
+  { n: 7, b: 'war', tag: 'REPORTED', place: 'TAIWAN', lon: 121.0, lat: 23.7, time: '22:30 TST · 14:30 UTC', scene: 'jets',
+    head: 'China sends 30 warplanes as Taiwan votes', src: 'Reuters · The Standard' },
+  { n: 8, b: 'war', tag: 'CLAIM', place: 'GAZA', lon: 34.45, lat: 31.5, time: 'dawn · ≈03:00 UTC', scene: 'ruin',
+    head: 'Hamas: chief’s son survives Israeli strike', src: 'Al Jazeera · Reuters' },
+];
+
+// ---------- text-only: every other verified story, grouped by region ----------
+const LIST = [
+  ['EUROPE', [
+    [9, 'pol', 'GERMANY', 'Bundestag passes record €556bn 2027 budget', 'dpa · ZDF'],
+    [10, 'war', 'UKRAINE', 'Strike on Nizhyn plant kills 3, injures 7', 'Ukrinform'],
+    [11, 'war', 'RUSSIA', 'Kyiv claims hit on Tula missile-fuel plant', 'LB.ua'],
+    [12, 'war', 'RUSSIA', 'Putin commissions nuclear submarine Perm', 'TASS · AJ'],
+    [13, 'pol', 'UKRAINE', 'Kyiv offers Russia a Black Sea truce', 'France 24 · RFE/RL'],
+    [14, 'eco', 'FRANCE', 'S&P cuts outlook on France’s A+ to negative', 'France 24'],
+    [15, 'eco', 'EUROPE', 'STOXX 600 closes up about 1%, at 643.8', 'Irish Times'],
+    [16, 'pol', 'SPAIN', 'Campaign ends before Sunday’s snap election', 'Demócrata · AJ'],
+    [17, 'oth', 'ENGLAND', 'Football: Nottingham Forest 3–2 Chelsea', 'Sky Sports · ESPN'],
+  ]],
+  ['MIDDLE EAST & AFRICA', [
+    [18, 'pol', 'IRAQ', 'Trump backs PM’s oil-smuggling crackdown', 'JPost · AJ'],
+    [19, 'war', 'LEBANON', 'Israeli strikes hit five southern towns', 'NNA via Shafaq'],
+    [20, 'war', 'YEMEN', 'Houthis: Saudi strike kills 11 in Taiz', 'Houthi media · AJ'],
+    [21, 'pol', 'ISRAEL', 'Eisenkot says Likud is stalling coalition talks', 'ToI · AJ'],
+    [22, 'war', 'SUDAN', 'RSF attacks kill 14 in Darfur and Kordofan', 'MEMO · Italpress'],
+    [23, 'war', 'DR CONGO', 'Uganda to pull its troops out of Lubero', 'France 24'],
+    [24, 'pol', 'BURUNDI', 'Opposition chief Rwasa barred from 2027 race', 'Africanews'],
+    [25, 'oth', 'QATAR', 'F1: Antonelli fastest in both practices', 'Sky Sports'],
+  ]],
+  ['AMERICAS', [
+    [26, 'pol', 'CANADA', 'Supreme Court upholds Quebec’s Bill 21', 'Al Jazeera · CBC'],
+    [27, 'oth', 'ECUADOR', 'Floods: 42 rivers burst banks in 7 provinces', 'El Universo · AJ'],
+    [28, 'war', 'USA', 'Reuters: hackers breached Air Force cloud', 'Reuters · CNBC'],
+    [29, 'pol', 'MEXICO', 'Formal complaint to US over DEA tip lines', 'AP · MND'],
+    [30, 'pol', 'VENEZUELA', 'WHO chief’s first visit, meets Rodríguez', 'AFP · PAHO'],
+    [31, 'eco', 'USA', '10-year Treasury yield rises to 4.94%', 'AP · Bloomberg'],
+    [32, 'eco', 'USA', 'Black Friday online spend $9.7bn by 6:30pm ET', 'Adobe via Reuters'],
+    [33, 'oth', 'USA', 'Virginia declares emergency after storm', 'WSLS · Zebra'],
+  ]],
+  ['ASIA-PACIFIC', [
+    [34, 'pol', 'NEW ZEALAND', 'Final count leaves parliament hung, 65–65', 'PMN · PiQ'],
+    [35, 'eco', 'JAPAN', 'Tokyo core inflation 2.9%, a 16-month high', 'InvestingLive'],
+    [36, 'eco', 'CHINA', 'Industrial profits up 20.1% in October', 'NBS via CNBC'],
+    [37, 'pol', 'CHINA', 'Li Qiang to host IMF, World Bank heads 2 Dec', 'China MFA'],
+    [38, 'eco', 'S. KOREA', 'Asian shares climb; Seoul’s Kospi leads', 'AJ · AP'],
+    [39, 'eco', 'INDONESIA', 'Prabowo at central bank; rupiah −9.9% in 2026', 'Antara'],
+    [40, 'pol', 'BANGLADESH', 'Banned Awami League’s 2-day shutdown begins', 'NewsLantern'],
+    [41, 'war', 'AUSTRALIA', 'Sanctions on 2 men over Iran-linked arson', 'Al Jazeera · ToI'],
+    [42, 'nrg', 'AUSTRALIA', 'Parliament passes national gas reservation law', 'PM transcript · SMH'],
+    [43, 'oth', 'NEW ZEALAND', 'Cricket: NZ 246/5 v India on day one', 'Outlook · myKhel'],
+  ]],
+  ['GLOBAL MARKETS', [
+    [44, 'nrg', 'OIL', 'Brent settles $95.44, first weekly gain in Nov.', 'Reuters'],
+    [45, 'eco', 'GOLD', 'Gold rebounds 1.9% to $3,637 an ounce', 'Rio Times · InvestorIdeas'],
+  ]],
+];
+// Reading order: Europe, Middle East & Africa, Global markets (left column); Americas, Asia-Pacific (right).
+const ORDER = ['EUROPE', 'MIDDLE EAST & AFRICA', 'GLOBAL MARKETS', 'AMERICAS', 'ASIA-PACIFIC'];
+LIST.sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]));
+let seq = 9;
+for (const [, xs] of LIST) for (const x of xs) x[0] = seq++;
+const NSTORY = BIG.length + MID.length + LIST.reduce((a, [, xs]) => a + xs.length, 0);
+
+// Key timed events (UTC) for the single clean time line.
+const KEY = [
+  ['01:00', 'NZ final count', 34], ['07:00', 'Shanghai +3.7%', 1], ['11:24', 'France recession', 4],
+  ['15:41', 'Bundestag budget', 9], ['18:00', 'Wall St close', 5], ['20:27', 'OPEC report', 6],
+];
+
+const REJECT = 'Kuwait drone attack, EU summit, US ship strike (all 26 Nov) · S&P South Africa upgrade (28 Nov local)';
+
+// ---------- locator inset: numbered pins of the illustrated stories ----------
+const r0 = (v) => Math.round(v);
 const land = LAND.map((p) => `<path d="${poly(p)}"/>`).join('');
 const seas = SEAS.map((p) => `<path d="${poly(p)}"/>`).join('');
-const MAPOFF = { 1: [-9, -7], 2: [-3, -9], 3: [-8, 6], 4: [9, -4], 5: [-9, -3], 6: [7, -7], 7: [8, -6], 8: [8, 6], 9: [9, 5], 10: [-9, 6], 11: [9, 3], 12: [-9, 4] };
-const leadPins = LEADS.map((l) => {
-  const x = px(l.lon), y = py(l.lat), [dx, dy] = MAPOFF[l.n], c = SEC[l.s].c;
-  return `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + dx).toFixed(1)}" y2="${(y + dy).toFixed(1)}" stroke="${c}" stroke-width="1"/>
-    <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6" fill="${c}"/>
-    <circle cx="${(x + dx).toFixed(1)}" cy="${(y + dy).toFixed(1)}" r="5.6" fill="${c}" stroke="#fff" stroke-width="1"/>
-    <text x="${(x + dx).toFixed(1)}" y="${(y + dy + 2.9).toFixed(1)}" text-anchor="middle" class="mpn">${l.n}</text>`;
+const OFF = { 1: [10, -4], 2: [10, 6], 3: [-2, -10], 4: [-10, -4], 5: [10, 5], 6: [-10, 6], 7: [9, 8], 8: [-10, 6] };
+const pins = [...BIG, ...MID].map((s) => {
+  const x = r0(px(s.lon)), y = r0(py(s.lat)), [dx, dy] = OFF[s.n], c = BEAT[s.b].c;
+  return `<line x1="${x}" y1="${y}" x2="${x + dx}" y2="${y + dy}" stroke="${c}" stroke-width="1"/><circle cx="${x}" cy="${y}" r="2" fill="${c}"/>
+    <circle cx="${x + dx}" cy="${y + dy}" r="7" fill="${c}" stroke="#fff" stroke-width="1"/>
+    <text x="${x + dx}" y="${y + dy + 4}" text-anchor="middle" class="pn">${s.n}</text>`;
 }).join('');
 const map = `<svg width="${MAP_W}" height="${MAP_H}" viewBox="0 0 ${MAP_W} ${MAP_H}">
-  <rect width="${MAP_W}" height="${MAP_H}" fill="#dfe8ee"/>
-  <g fill="#cfc6b0" stroke="#b1a78e" stroke-width="0.4" stroke-linejoin="round">${land}</g>
-  <g fill="#dfe8ee">${seas}</g>${leadPins}
-</svg>`;
+  <rect width="${MAP_W}" height="${MAP_H}" fill="#e3eaef"/>
+  <g fill="#d3cbb6" stroke="#b9ae94" stroke-width="0.5">${land}</g><g fill="#e3eaef">${seas}</g>${pins}</svg>`;
 
-// ---------- thin UTC timeline ----------
-const TL_W = 981, TL_H = 88, T0 = -14, T1 = 30, AX = 52, X0 = 6, XW = TL_W - 12;
-const tx = (t) => X0 + ((t - T0) / (T1 - T0)) * XW;
-const rows = [[], [], []];
-const marks = [...ALL].sort((a, b) => a.t - b.t || a.n - b.n).map((e) => {
-  const x = tx(e.t);
-  let r = 0;
-  while (r < 2 && rows[r].some((q) => Math.abs(q - x) < 14)) r++;
-  rows[r].push(x);
-  const y = AX - 8 - r * 12.5, c = SEC[e.s].c, lead = e.n <= 12;
-  const fill = e.ax ? '#fff' : c, txt = e.ax ? c : '#fff';
-  return `<line x1="${x.toFixed(1)}" y1="${AX}" x2="${x.toFixed(1)}" y2="${y + 5}" stroke="${c}" stroke-width="0.8" opacity="0.6"/>
-    <circle cx="${x.toFixed(1)}" cy="${y}" r="${lead ? 6.3 : 5.7}" fill="${fill}" stroke="${c}" stroke-width="1.3"/>
-    <text x="${x.toFixed(1)}" y="${y + 2.9}" text-anchor="middle" class="tln" fill="${txt}">${e.n}</text>`;
-}).join('');
-const ticks = [];
-for (let t = -12; t <= 24; t += 6) {
-  const d = t < 0 ? 26 : t < 24 ? 27 : 28, h = ((t % 24) + 24) % 24;
-  ticks.push(`<line x1="${tx(t).toFixed(1)}" y1="${AX - 2}" x2="${tx(t).toFixed(1)}" y2="${AX + 3}" stroke="#16181c"/>
-    <text x="${tx(t).toFixed(1)}" y="${AX + 11}" text-anchor="middle" class="tlt">${h === 0 ? `${d} NOV 00:00` : String(h).padStart(2, '0') + ':00'}</text>`);
+// ---------- cards ----------
+const tagEl = (t) => `<em class="tag t-${t}">${t}</em>`;
+const big = BIG.map((s) => `<div class="card big" style="--c:${BEAT[s.b].c}">
+  <div class="pic"><svg width="316" height="88" viewBox="0 0 214 66" preserveAspectRatio="xMidYMid slice">${SCENE[s.scene]}</svg><b class="num">${s.n}</b>${tagEl(s.tag)}</div>
+  <div class="bd"><div class="kick"><span>${s.place}</span><i>${s.time}</i></div>
+  <h2>${s.head}</h2><p>${s.deck}</p><div class="src">Sources: ${s.src}</div></div></div>`).join('');
+const mid = MID.map((s) => `<div class="card mid" style="--c:${BEAT[s.b].c}">
+  <div class="pic"><svg width="184" height="44" viewBox="0 0 214 66" preserveAspectRatio="xMidYMid slice">${SCENE[s.scene]}</svg><b class="num">${s.n}</b>${tagEl(s.tag)}</div>
+  <div class="bd"><div class="kick"><span>${s.place}</span><i>${s.time.split(' · ')[1]}</i></div>
+  <h3>${s.head}</h3><div class="src">${s.src}</div></div></div>`).join('');
+
+// ---------- text list: two columns, group headers ----------
+const rows = [];
+for (const [g, xs] of LIST) {
+  rows.push(`<div class="gh">${g}</div>`);
+  for (const [n, b, place, text, src] of xs) rows.push(`<div class="li" style="--c:${BEAT[b].c}"><b>${n}</b><span class="pl">${place}</span><span class="tx">${text}</span><span class="so">${src}</span></div>`);
 }
-const ZONES = [['NEW ZEALAND', 13], ['BEIJING · TOKYO', 8.5], ['PARIS · BERLIN', 1], ['NEW YORK', -5]];
-const bands = ZONES.map(([name, off], i) => {
-  const a = Math.max(T0, -off), b = Math.min(T1, 24 - off), y = AX + 20 + i * 4.6;
-  return `<rect x="${tx(a).toFixed(1)}" y="${y}" width="${(tx(b) - tx(a)).toFixed(1)}" height="2.2" fill="#16181c" opacity="${0.8 - i * 0.12}"/>
-    <text x="${(b >= T1 - 3 ? tx(a) - 3 : tx(b) + 3).toFixed(1)}" y="${y + 2.6}" class="tlz"${b >= T1 - 3 ? ' text-anchor="end"' : ''}>${name}</text>`;
-}).join('');
-const timeline = `<svg width="${TL_W}" height="${TL_H}" viewBox="0 0 ${TL_W} ${TL_H}">
-  <rect x="${tx(0).toFixed(1)}" y="1" width="${(tx(24) - tx(0)).toFixed(1)}" height="${AX - 1}" fill="#fff6d6"/>
-  <line x1="${X0}" y1="${AX}" x2="${X0 + XW}" y2="${AX}" stroke="#16181c" stroke-width="1.4"/>
-  ${ticks.join('')}${marks}${bands}
-</svg>`;
-
-// ---------- lead cards ----------
-const VER = { OFFICIAL: 'OFFICIAL', REPORTED: 'REPORTED', CLAIM: 'CLAIM', ONGOING: 'ONGOING' };
-const leads = LEADS.map((l) => {
-  const c = SEC[l.s].c;
-  return `<div class="card" style="--c:${c}">
-    <div class="pic"><svg width="238" height="45" viewBox="0 0 214 66" preserveAspectRatio="xMidYMid slice">${SCENE[l.scene]}</svg><b class="num">${l.n}</b><em class="t-${l.tag}">${VER[l.tag]}</em></div>
-    <div class="txt"><div class="kick"><span>${l.place}</span><i>${l.time}</i></div>
-      <div class="head">${l.head}</div><div class="fact">${l.fact}</div><div class="src">Source: ${SRC[l.n]}</div></div></div>`;
-}).join('');
-
-// ---------- dense list grouped by region ----------
-const groups = Object.entries(REG).map(([name, ns]) => [name, ns.filter((n) => n > 12)]).filter(([, ns]) => ns.length);
-const lines = [];
-for (const [name, ns] of groups) {
-  lines.push(`<div class="gh">${name}</div>`);
-  for (const n of ns) {
-    const b = byN[n], c = SEC[b.s].c;
-    lines.push(`<div class="li" style="--c:${c}"><b>${n}</b><span class="pl">${b.place}</span><span class="tx">${b.text}</span><span class="so">${SRC[n]}</span></div>`);
-  }
+const LEFT = ['EUROPE', 'MIDDLE EAST & AFRICA', 'GLOBAL MARKETS'];
+const colOf = (g) => (LEFT.includes(g) ? 0 : 1);
+const cols = [[], []];
+for (const [g, xs] of LIST) {
+  cols[colOf(g)].push(`<div class="gh">${g}</div>`);
+  for (const [n, b, place, text, src] of xs) cols[colOf(g)].push(`<div class="li" style="--c:${BEAT[b].c}"><b>${n}</b><span class="pl">${place}</span><span class="tx">${text}</span><span class="so">${src}</span></div>`);
 }
-const half = Math.ceil(lines.length / 2);
-const col1 = lines.slice(0, half).join(''), col2 = lines.slice(half).join('');
-
-// ---------- numbers of the day, chips, date check ----------
-const NUMS = [['65–65', 'NZ seats, hung parliament'], ['155', 'drones launched at Ukraine'], ['+3.7%', 'Shanghai index close'],
-  ['−0.2%', 'France Q3 GDP, revised'], ['$95.44', 'Brent settlement'], ['42', 'rivers burst banks, Ecuador']];
-const nums = NUMS.map(([v, k]) => `<div class="nb"><b>${v}</b><span>${k}</span></div>`).join('');
-const chips = Object.entries(REG).map(([name, ns]) => `<span class="chip">${name} <b>${ns.length}</b></span>`).join('');
-const leftOut = LEFT_OUT.map(([t, d]) => `<li><span>${t}</span><s>${d}</s></li>`).join('');
+const keyline = KEY.map(([t, label, n]) => `<div class="k"><b>${t}</b><span>${label}</span></div>`).join('');
 
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{width:1024px;height:1024px;background:#f7f3ea;color:#16181c;font-family:'Inter',sans-serif;overflow:hidden;position:relative}
-.hero{position:absolute;left:20px;top:10px;width:716px}
-.mast{display:flex;align-items:baseline;gap:10px;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:600;letter-spacing:0.8px;color:#5a5f66}
-.mast h1{font-family:'Playfair Display',serif;font-weight:900;font-size:22px;color:#16181c;letter-spacing:-0.2px}
-.date{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:66px;line-height:0.98;letter-spacing:1px;margin-top:1px}
-.date span{color:#b3261e}
-.tops{font-family:'Barlow Condensed',sans-serif;font-size:16.5px;font-weight:700;margin-top:3px;white-space:nowrap}
-.tops b{background:#16181c;color:#fff;padding:0 5px;margin-right:6px;font-size:13px;letter-spacing:1px;vertical-align:1px}
-.chips{display:flex;gap:5px;margin-top:5px}
-.chip{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.6px;border:1.3px solid #16181c;border-radius:10px;padding:0 7px;line-height:16px;background:#fff}
-.chip b{color:#b3261e}
-.inset{position:absolute;right:20px;top:12px;width:250px;border:1.5px solid #16181c;background:#fff;line-height:0}
-.inset .cap{position:absolute;left:3px;bottom:2px;font-family:'Barlow Condensed',sans-serif;font-size:9.5px;font-weight:700;line-height:1;color:#33373d;background:#ffffffc0;padding:1px 2px}
-.mpn{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:7.8px;fill:#fff}
-.tl{position:absolute;left:20px;top:150px;width:984px;border:1.5px solid #16181c;background:#fff;line-height:0}
-.tlh{position:absolute;left:8px;top:3px;font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:600;color:#5a5f66;line-height:1}
-.tlh b{color:#16181c;font-weight:800;letter-spacing:0.8px;margin-right:6px}
-.tln{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:8.6px}
-.tlt{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:10px;fill:#33373d}
-.tlz{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:7.5px;letter-spacing:0.5px;fill:#33373d}
-.leads{position:absolute;left:20px;top:246px;width:984px;display:grid;grid-template-columns:repeat(4,240px);grid-auto-rows:146px;gap:6px 8px}
-.card{background:#fff;border:1.2px solid #d6cfbf;border-top:4px solid var(--c);display:flex;flex-direction:column;overflow:hidden}
-.pic{position:relative;height:45px;line-height:0;border-bottom:1px solid #e6dfd0;overflow:hidden}
+body{width:1024px;height:1024px;background:#f7f4ee;color:#15171a;font-family:'Inter',sans-serif;overflow:hidden;position:relative;text-rendering:geometricPrecision}
+.bc{font-family:'Barlow Condensed',sans-serif}
+.hero{position:absolute;left:24px;top:16px;width:728px;height:112px}
+.over{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:1px;line-height:18px;color:#15171a}
+.over b{color:#b3261e}
+.date{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:68px;line-height:68px;letter-spacing:1px;margin-top:2px}
+.check{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:14px;line-height:18px;margin-top:6px;color:#2b2e33;white-space:nowrap}
+.check b{font-weight:800;color:#15171a;margin-right:4px}
+.inset{position:absolute;right:24px;top:16px;width:224px;height:112px;border:2px solid #15171a;line-height:0;overflow:hidden}
+.pn{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:11px;fill:#fff}
+.keys{position:absolute;left:24px;top:138px;width:976px;height:32px;border-top:2px solid #15171a;border-bottom:1px solid #15171a;display:flex;align-items:center}
+.keys .lab{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:14px;letter-spacing:1px;width:112px;line-height:16px}
+.k{flex:1;display:flex;gap:6px;align-items:baseline;font-family:'Barlow Condensed',sans-serif;line-height:16px;white-space:nowrap}
+.k b{font-weight:800;font-size:15px;color:#b3261e}.k span{font-weight:600;font-size:15px}
+.tier1{position:absolute;left:24px;top:180px;width:976px;display:grid;grid-template-columns:316px 316px 316px;gap:0 14px}
+.tier2{position:absolute;left:24px;top:424px;width:976px;display:grid;grid-template-columns:184px 184px 184px 184px 184px;gap:0 14px}
+.card{background:#fff;border:1px solid #d9d2c3;border-top:4px solid var(--c);display:flex;flex-direction:column;overflow:hidden}
+.big{height:232px}.mid{height:160px}
+.pic{position:relative;line-height:0;overflow:hidden}
+.big .pic{height:88px}.mid .pic{height:44px}
 .sc{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:13px;fill:#fff}
-.num{position:absolute;left:4px;top:4px;width:21px;height:21px;border-radius:50%;background:var(--c);color:#fff;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:13.5px;display:flex;align-items:center;justify-content:center;line-height:1;border:1.5px solid #fff}
-.pic em{position:absolute;right:4px;top:4px;font-style:normal;font-family:'Barlow Condensed',sans-serif;font-size:10.5px;font-weight:800;letter-spacing:1px;padding:0 5px;border-radius:3px;line-height:14px}
-.t-OFFICIAL{background:#16181c;color:#fff}.t-REPORTED{background:#ffffffe8;color:#33373d;border:1px solid #9a948c}
-.t-CLAIM{background:#fff;color:#a3201c;border:1.3px solid #a3201c}.t-ONGOING{background:#b0480e;color:#fff}
-.txt{padding:2px 7px 3px 7px;display:flex;flex-direction:column;flex:1;min-height:0}
-.kick{display:flex;justify-content:space-between;align-items:baseline;font-family:'Barlow Condensed',sans-serif;line-height:1.15;white-space:nowrap}
-.kick span{font-weight:800;font-size:12px;letter-spacing:0.8px;color:var(--c)}
-.kick i{font-style:normal;font-weight:600;font-size:10.5px;color:#6a6f76}
-.head{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:18.5px;line-height:0.98;margin-top:1px;letter-spacing:-0.2px}
-.fact{font-size:10.4px;line-height:1.2;color:#33373d;margin-top:3px}
-.src{margin-top:auto;font-family:'Barlow Condensed',sans-serif;font-size:10.5px;font-weight:600;color:#7a7f86;line-height:1.1}
-.list{position:absolute;left:20px;top:706px;width:744px;display:grid;grid-template-columns:368px 368px;gap:0 8px}
-.gh{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:11.5px;letter-spacing:1.2px;color:#16181c;border-bottom:1.6px solid #16181c;line-height:13px}
-.li{display:flex;align-items:center;gap:4px;height:13.9px;border-bottom:1px solid #e2dbcb;font-family:'Barlow Condensed',sans-serif;white-space:nowrap;overflow:hidden}
-.li b{flex:none;width:19px;height:12.5px;border-radius:6px;background:var(--c);color:#fff;font-weight:800;font-size:10px;display:flex;align-items:center;justify-content:center}
-.li .pl{flex:none;width:58px;font-weight:700;font-size:10px;letter-spacing:0.3px;color:var(--c)}
-.li .tx{flex:1;font-size:12.6px;font-weight:500;color:#1e2126;overflow:hidden}
-.li .so{flex:none;font-size:9.8px;color:#8a8f96;font-weight:600}
-.panel{position:absolute;right:20px;top:706px;width:232px}
-.ph{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:12px;letter-spacing:1.2px;border-bottom:1.6px solid #16181c;line-height:14px}
-.nums{display:grid;grid-template-columns:1fr 1fr;gap:3px 6px;margin-top:3px}
-.nb{background:#fff;border:1px solid #d6cfbf;padding:1px 5px;line-height:1}
-.nb b{display:block;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:19px;color:#b3261e;line-height:1.05}
-.nb span{font-family:'Barlow Condensed',sans-serif;font-size:10px;color:#4a4f56;font-weight:600}
-.out{margin-top:6px;border:1.5px dashed #8a8f96;padding:2px 6px 3px 6px;background:#f1ece0}
-.out h3{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:11.5px;letter-spacing:0.8px;color:#5a5f66;line-height:1.25}
-.out p{font-family:'Barlow Condensed',sans-serif;font-size:10.5px;color:#4a4f56;line-height:1.2;margin-bottom:2px}
-.out ul{list-style:none}
-.out li{display:flex;justify-content:space-between;font-family:'Barlow Condensed',sans-serif;font-size:10.8px;color:#5a5f66;line-height:12.6px}
-.out li span{text-decoration:line-through;text-decoration-color:#a3201c80}
-.out li s{text-decoration:none;font-weight:700;color:#a3201c}
-.foot{position:absolute;left:20px;right:20px;bottom:5px;border-top:1.5px solid #16181c;padding-top:3px;display:flex;justify-content:space-between;font-family:'Barlow Condensed',sans-serif;font-size:11.5px;letter-spacing:0.3px;color:#5a5f66}
-.leg{display:flex;gap:9px}.leg em{font-style:normal;font-weight:700}
+.num{position:absolute;left:6px;top:6px;width:24px;height:24px;border-radius:12px;background:var(--c);color:#fff;border:2px solid #fff;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:15px;line-height:20px;text-align:center}
+.tag{position:absolute;right:6px;top:6px;font-style:normal;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:12px;letter-spacing:1px;line-height:16px;padding:0 6px;border-radius:3px}
+.t-OFFICIAL{background:#15171a;color:#fff}.t-REPORTED{background:#fff;color:#15171a;border:1px solid #15171a}.t-CLAIM{background:#fff;color:#b3261e;border:2px solid #b3261e}
+.bd{padding:5px 10px 6px 10px;display:flex;flex-direction:column;flex:1;min-height:0}
+.kick{display:flex;justify-content:space-between;font-family:'Barlow Condensed',sans-serif;line-height:16px;white-space:nowrap}
+.kick span{font-weight:800;font-size:14px;letter-spacing:1px;color:var(--c)}
+.kick i{font-style:normal;font-weight:600;font-size:13px;color:#2b2e33}
+h2{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:27px;line-height:27px;margin-top:3px}
+.big p{font-size:13px;line-height:17px;color:#2b2e33;margin-top:4px;font-weight:500}
+h3{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:22px;line-height:23px;margin-top:2px}
+.src{margin-top:auto;font-family:'Barlow Condensed',sans-serif;font-size:13px;line-height:15px;font-weight:600;color:#3d4046}
+.list{position:absolute;left:24px;top:592px;width:976px;display:grid;grid-template-columns:480px 480px;gap:0 16px}
+.lh{position:absolute;left:24px;top:570px}
+.gh{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:14px;letter-spacing:1.2px;line-height:17px;height:20px;padding-top:2px;border-bottom:2px solid #15171a}
+.li{display:flex;align-items:center;gap:6px;height:18px;border-bottom:1px solid #e1dacb;white-space:nowrap;overflow:hidden}
+.li b{flex:none;width:24px;height:15px;border-radius:8px;background:var(--c);color:#fff;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:12px;line-height:15px;text-align:center}
+.li .pl{flex:none;width:78px;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:12px;letter-spacing:0.5px;color:var(--c)}
+.li .tx{flex:1;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:15px;color:#15171a;overflow:hidden}
+.li .so{flex:none;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:12px;color:#3d4046}
+.foot{position:absolute;left:24px;right:24px;bottom:6px;height:16px;display:flex;justify-content:space-between;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:12.5px;line-height:16px;color:#2b2e33}
+.foot em{font-style:normal;font-weight:800;margin-right:10px}
 </style></head><body>
 <div class="hero">
-  <div class="mast"><h1>The World Today</h1><span>${NSTORY} stories, each dated 27 Nov in its own local time · two sources each</span></div>
-  <div class="date">FRIDAY, <span>27 NOVEMBER</span> 2026</div>
-  <div class="tops"><b>TOP</b>France in recession · Beijing props up stocks · Iran claims Hormuz mine hit · NZ hung parliament</div>
-  <div class="chips">${chips}</div>
+  <div class="over">THE WORLD TODAY · <b>${NSTORY} STORIES</b> · EACH DATED 27 NOV IN ITS OWN LOCAL TIME · TWO SOURCES EACH</div>
+  <div class="date">FRIDAY, 27 NOVEMBER 2026</div>
+  <div class="check"><b>DATE CHECK</b>Rejected as other days: ${REJECT}</div>
 </div>
-<div class="inset">${map}<span class="cap">LOCATOR · LEAD STORIES 1–12</span></div>
-<div class="tl"><div class="tlh"><b>UTC TIMELINE</b>● time reported · ○ part of day only · bars: 27 Nov local</div>${timeline}</div>
-<div class="leads">${leads}</div>
-<div class="list"><div>${col1}</div><div>${col2}</div></div>
-<div class="panel">
-  <div class="ph">NUMBERS OF THE DAY</div><div class="nums">${nums}</div>
-  <div class="out"><h3>DATE CHECK</h3><p>Every item is dated 27 Nov in its own local time. Rejected as another day:</p><ul>${leftOut}</ul></div>
-</div>
-<div class="foot"><div class="leg">${['war', 'pol', 'eco', 'nrg', 'dis', 'spt'].map((k) => `<em style="color:${SEC[k].c}">■ ${SEC[k].short}</em>`).join('')}</div>
-<div>Sources incl. Reuters · AP · AFP · Al Jazeera · France 24 · dpa · Caixin · El Universo · Sky Sports</div></div>
+<div class="inset">${map}</div>
+<div class="keys"><div class="lab">KEY TIMES (UTC)</div>${keyline}</div>
+<div class="tier1">${big}</div>
+<div class="tier2">${mid}</div>
+<div class="list"><div>${cols[0].join('')}</div><div>${cols[1].join('')}</div></div>
+<div class="foot"><div>${Object.values(BEAT).map((x) => `<em style="color:${x.c}">■ ${x.name}</em>`).join('')}</div><div>Sources incl. Reuters · AP · AFP · Al Jazeera · France 24 · dpa · Caixin</div></div>
 </body></html>`;
 
 writeFileSync(new URL('./page.html', import.meta.url), html);
